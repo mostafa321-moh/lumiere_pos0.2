@@ -8,7 +8,13 @@ import { Authgate } from "../components/Authgate";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+function getSupabase() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return null;
+  }
+  return createClient(supabaseUrl, supabaseAnonKey);
+}
 
 const RETURN_REASONS = [
   "إدخال خطأ",
@@ -210,10 +216,7 @@ function PosWorkspace({
   const normalizedRole = (profile?.role || "cashier").trim().toLowerCase();
   const isOwnerOrAdmin = normalizedRole === "owner" || normalizedRole === "admin";
 
-  // Dark / Light mode state persisted in localStorage
   const [darkMode, setDarkMode] = useState<boolean>(false);
-
-  // Subtle pop-out zoom key for clicked product image (e.g. "pos-<id>" or "list-<id>")
   const [zoomedImageKey, setZoomedImageKey] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<"pos" | "products" | "profits">("pos");
@@ -224,7 +227,6 @@ function PosWorkspace({
   const [loading, setLoading] = useState(true);
   const [bannerMsg, setBannerMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Load saved theme preference once
   useEffect(() => {
     try {
       if (typeof window !== "undefined") {
@@ -252,23 +254,19 @@ function PosWorkspace({
     });
   }
 
-  // Date range filter state for profits & orders tab (YYYY-MM-DD)
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
 
-  // Product performance sorting & filtering state
   const [perfSortBy, setPerfSortBy] = useState<
     "profit_desc" | "turnover_fast" | "revenue_desc" | "qty_desc"
   >("profit_desc");
   const [onlySoldProducts, setOnlySoldProducts] = useState<boolean>(false);
   const [showAllInCharts, setShowAllInCharts] = useState<boolean>(false);
 
-  // Selected order details modal state for Owner
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItemDetail[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
 
-  // Cashier return order modal state with preset reasons
   const [returningOrder, setReturningOrder] = useState<OrderRecord | null>(null);
   const [selectedReasonOption, setSelectedReasonOption] = useState<string>(RETURN_REASONS[0]);
   const [customReasonText, setCustomReasonText] = useState("");
@@ -280,7 +278,6 @@ function PosWorkspace({
     }
   }, [isOwnerOrAdmin, activeTab]);
 
-  // POS Cart state
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customerName, setCustomerName] = useState("");
@@ -292,7 +289,6 @@ function PosWorkspace({
   const [notes, setNotes] = useState("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
-  // Add Product form state
   const [sku, setSku] = useState("P00038");
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Skincare");
@@ -306,7 +302,6 @@ function PosWorkspace({
   const [imageUrl, setImageUrl] = useState<string>("");
   const [savingProduct, setSavingProduct] = useState(false);
 
-  // Full product edit state (name, cost_price, selling_price, stock_qty, image_url)
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState<string>("");
   const [editCostPrice, setEditCostPrice] = useState<number>(0);
@@ -316,6 +311,16 @@ function PosWorkspace({
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function loadAllData() {
+    const supabase = getSupabase();
+    if (!supabase) {
+      setLoading(false);
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       const { data: userRes } = await supabase.auth.getUser();
@@ -397,6 +402,15 @@ function PosWorkspace({
   }
 
   async function handleOpenOrderDetails(order: OrderRecord) {
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
+      return;
+    }
+
     setSelectedOrder(order);
     setOrderItems([]);
     setLoadingItems(true);
@@ -449,6 +463,15 @@ function PosWorkspace({
   async function handleConfirmReturn(e: React.FormEvent) {
     e.preventDefault();
     if (!returningOrder) return;
+
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
+      return;
+    }
 
     const finalReason = getFinalReturnReason();
     if (finalReason.length < 2) {
@@ -583,6 +606,15 @@ function PosWorkspace({
       return;
     }
 
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
+      return;
+    }
+
     setSubmittingOrder(true);
     setBannerMsg(null);
     try {
@@ -633,6 +665,15 @@ function PosWorkspace({
     }
     if (!name.trim()) {
       setBannerMsg({ type: "err", text: "برجاء إدخال اسم المنتج." });
+      return;
+    }
+
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
       return;
     }
 
@@ -699,6 +740,15 @@ function PosWorkspace({
       return;
     }
 
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
+      return;
+    }
+
     setBannerMsg(null);
     try {
       const { error } = await supabase
@@ -733,6 +783,15 @@ function PosWorkspace({
         `هل أنت متأكد من حذف المنتج "${p.name}" (${p.sku || "بدون كود"}) نهائياً؟`
       );
       if (!confirmed) return;
+    }
+
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBannerMsg({
+        type: "err",
+        text: "إعدادات Supabase غير مكتملة (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).",
+      });
+      return;
     }
 
     setDeletingId(p.id);
