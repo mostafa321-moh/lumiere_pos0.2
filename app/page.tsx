@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Authgate } from "../components/Authgate";
@@ -148,6 +150,10 @@ function lowerStatus(st?: string | null) {
 
 function readImageFileAsCompressedDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      reject(new Error("معالجة الصور متاحة في المتصفح فقط"));
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -221,9 +227,11 @@ function PosWorkspace({
   // Load saved theme preference once
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("lumiere_pos_theme");
-      if (saved === "dark") {
-        setDarkMode(true);
+      if (typeof window !== "undefined") {
+        const saved = window.localStorage.getItem("lumiere_pos_theme");
+        if (saved === "dark") {
+          setDarkMode(true);
+        }
       }
     } catch {
       // Ignore storage errors
@@ -234,7 +242,9 @@ function PosWorkspace({
     setDarkMode((prev) => {
       const next = !prev;
       try {
-        window.localStorage.setItem("lumiere_pos_theme", next ? "dark" : "light");
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem("lumiere_pos_theme", next ? "dark" : "light");
+        }
       } catch {
         // Ignore storage errors
       }
@@ -718,10 +728,12 @@ function PosWorkspace({
 
   async function handleDeleteProduct(p: Product) {
     if (!isOwnerOrAdmin) return;
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف المنتج "${p.name}" (${p.sku || "بدون كود"}) نهائياً؟`
-    );
-    if (!confirmed) return;
+    if (typeof window !== "undefined") {
+      const confirmed = window.confirm(
+        `هل أنت متأكد من حذف المنتج "${p.name}" (${p.sku || "بدون كود"}) نهائياً؟`
+      );
+      if (!confirmed) return;
+    }
 
     setDeletingId(p.id);
     setBannerMsg(null);
@@ -778,17 +790,23 @@ function PosWorkspace({
       }
     }
 
+    const safeNowMs = Date.now();
     const filterStartMs = dateFrom
       ? new Date(`${dateFrom}T00:00:00`).getTime()
       : earliestOrderMs;
     const filterEndMs = dateTo
       ? new Date(`${dateTo}T23:59:59.999`).getTime()
-      : Math.max(latestOrderMs, Date.now());
+      : Number.isFinite(latestOrderMs)
+      ? Math.max(latestOrderMs, safeNowMs)
+      : safeNowMs;
 
-    const overallPeriodDays =
-      Number.isFinite(filterStartMs) && Number.isFinite(filterEndMs) && filterEndMs >= filterStartMs
-        ? Math.max(1, Math.round((filterEndMs - filterStartMs) / (1000 * 60 * 60 * 24)) + 1)
+    const rawDays =
+      Number.isFinite(filterStartMs) &&
+      Number.isFinite(filterEndMs) &&
+      filterEndMs >= filterStartMs
+        ? Math.round((filterEndMs - filterStartMs) / (1000 * 60 * 60 * 24)) + 1
         : 1;
+    const overallPeriodDays = Math.max(1, Number.isFinite(rawDays) ? rawDays : 1);
 
     const statsMap = new Map<
       string,
@@ -858,10 +876,12 @@ function PosWorkspace({
           };
         }
 
+        const safeFirstMs = Number.isFinite(st.firstMs) ? st.firstMs : filterEndMs;
+        const safeLastMs = Number.isFinite(st.lastMs) ? st.lastMs : safeNowMs;
         const spanStart = dateFrom
           ? filterStartMs
-          : Math.min(st.firstMs, filterEndMs);
-        const spanEnd = dateTo ? filterEndMs : Math.max(st.lastMs, Date.now());
+          : Math.min(safeFirstMs, filterEndMs);
+        const spanEnd = dateTo ? filterEndMs : Math.max(safeLastMs, safeNowMs);
         const activeSpanDays = Math.max(
           1,
           Math.round((spanEnd - spanStart) / (1000 * 60 * 60 * 24)) + 1
