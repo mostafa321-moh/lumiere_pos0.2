@@ -195,6 +195,25 @@ function readImageFileAsCompressedDataUrl(file: File): Promise<string> {
 }
 
 export default function HomePage() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <main
+        dir="rtl"
+        className="min-h-screen bg-[#FBF9F5] text-[#1F1B18] p-6 flex items-center justify-center"
+      >
+        <div className="text-sm text-[#6E655F]">
+          جاري تحميل نظام Lumiere Care POS...
+        </div>
+      </main>
+    );
+  }
+
   return (
     <Authgate>
       <PosWorkspace
@@ -204,7 +223,6 @@ export default function HomePage() {
     </Authgate>
   );
 }
-
 function PosWorkspace({
   profile,
   onSignOut,
