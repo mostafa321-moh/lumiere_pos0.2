@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { Authgate } from "../components/AuthGate";
+import { Authgate } from "../components/Authgate";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -185,11 +185,12 @@ function readImageFileAsCompressedDataUrl(file: File): Promise<string> {
 
 export default function HomePage() {
   return (
-    <AuthGate>
-      {(profile, onSignOut) => (
-        <PosWorkspace profile={profile} onSignOut={onSignOut} />
-      )}
-    </AuthGate>
+    <Authgate>
+      <PosWorkspace
+        profile={{ full_name: "Owner", role: "owner" }}
+        onSignOut={() => {}}
+      />
+    </Authgate>
   );
 }
 
@@ -741,7 +742,6 @@ function PosWorkspace({
     }
   }
 
-  // Orders filtered by selected date range (supports any month & year)
   const filteredPeriodOrders = useMemo(() => {
     const startMs = dateFrom
       ? new Date(`${dateFrom}T00:00:00`).getTime()
@@ -763,7 +763,6 @@ function PosWorkspace({
     });
   }, [orders, dateFrom, dateTo]);
 
-  // Product-by-product sales, profit, and turnover speed analysis for the selected period
   const productPerformanceRows = useMemo(() => {
     const activeOrdersMap = new Map<string, OrderRecord>();
     let earliestOrderMs = Infinity;
@@ -918,7 +917,6 @@ function PosWorkspace({
     });
   }, [products, allOrderItems, filteredPeriodOrders, dateFrom, dateTo, perfSortBy, onlySoldProducts]);
 
-  // Data prepared specifically for the two summary visual charts
   const chartDatasets = useMemo(() => {
     const bySalesAndProfit = [...productPerformanceRows].sort(
       (a, b) => b.totalRevenue - a.totalRevenue || b.realizedProfit - a.realizedProfit
@@ -1020,7 +1018,6 @@ function PosWorkspace({
     }
   }
 
-  // Theme class tokens for Light vs Dark mode
   const pageBg = darkMode
     ? "bg-[#111317] text-[#F3F4F6]"
     : "bg-[#FBF9F5] text-[#1F1B18]";
@@ -1865,7 +1862,6 @@ function PosWorkspace({
           </div>
         ) : (
           <div className="space-y-6">
-            {/* شريط الفلترة حسب الفترة عبر الشهور والسنوات */}
             <div className={`border rounded-2xl p-5 shadow-sm space-y-4 ${cardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1931,14 +1927,13 @@ function PosWorkspace({
                   <strong>
                     {dateFrom || "البداية"} ← {dateTo || "النهاية"}
                   </strong>{" "}
-                  • عدد الفواتير الظاهرة:{" "}
+                  - عدد الفواتير الظاهرة:{" "}
                   <strong>{filteredPeriodOrders.length}</strong> (المكتملة:{" "}
                   <strong className="text-emerald-500">{inventoryAndPeriodStats.periodOrdersCount}</strong>)
                 </div>
               </div>
             </div>
 
-            {/* كروت ملخص الفترة المحددة */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className={`border rounded-2xl p-4 shadow-sm ${cardBg}`}>
                 <div className={`text-xs ${mutedText}`}>إجمالي مبيعات الفترة</div>
@@ -1966,7 +1961,6 @@ function PosWorkspace({
               </div>
             </div>
 
-            {/* ملخص الرسومات البيانية للمنتجات كلها مع بعض */}
             <div className={`border rounded-2xl p-5 shadow-sm space-y-5 ${cardBg}`}>
               <div className={`flex flex-wrap items-center justify-between gap-3 border-b pb-3 ${darkMode ? "border-[#2C313C]" : "border-[#E8E1D5]"}`}>
                 <div>
@@ -1997,7 +1991,6 @@ function PosWorkspace({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* الرسم البياني الأول: المبيعات بالفلوس vs صافي الربح */}
                   <div className={`border rounded-2xl p-4 space-y-3 ${subtleCardBg}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold">
@@ -2053,7 +2046,6 @@ function PosWorkspace({
                               </span>
                             </div>
 
-                            {/* شريط المبيعات */}
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
                                 <div
@@ -2073,7 +2065,6 @@ function PosWorkspace({
                                 </span>
                               </div>
 
-                              {/* شريط صافي الربح */}
                               <div className="flex items-center gap-2">
                                 <div
                                   className={`flex-1 h-2.5 rounded-full overflow-hidden ${
@@ -2096,7 +2087,6 @@ function PosWorkspace({
                     </div>
                   </div>
 
-                  {/* الرسم البياني الثاني: سرعة الدوران ومعدل السحب اليومي */}
                   <div className={`border rounded-2xl p-4 space-y-3 ${subtleCardBg}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold">
@@ -2172,7 +2162,6 @@ function PosWorkspace({
               )}
             </div>
 
-            {/* جدول تحليل أداء كل منتج: إجمالي الفلوس، الربح المحقق، فترة البيع، وسرعة الدوران */}
             <div className={`border rounded-2xl p-5 shadow-sm overflow-x-auto space-y-4 ${cardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -2319,7 +2308,6 @@ function PosWorkspace({
               </table>
             </div>
 
-            {/* جدول الفواتير المفلترة حسب الفترة */}
             <div className={`border rounded-2xl p-5 shadow-sm overflow-x-auto ${cardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h2 className="text-lg font-bold">
@@ -2396,7 +2384,6 @@ function PosWorkspace({
               )}
             </div>
 
-            {/* شيت الأرباح لكل منتج */}
             <div className={`border rounded-2xl p-5 shadow-sm overflow-x-auto ${cardBg}`}>
               <h2 className="text-lg font-bold mb-3">شيت الأرباح لكل منتج (المخزون الحالي)</h2>
               <table className="w-full text-sm text-right border-collapse">
@@ -2450,7 +2437,6 @@ function PosWorkspace({
           </div>
         )}
 
-        {/* نافذة تفاصيل الفاتورة والمنتجات المباعة للأونر */}
         {selectedOrder && (
           <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
             <div className={`border rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 ${cardBg}`}>
@@ -2544,7 +2530,6 @@ function PosWorkspace({
           </div>
         )}
 
-        {/* نافذة اختيار سبب التراجع الجاهز أو كتابة سبب آخر للكاشير */}
         {returningOrder && (
           <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
             <form
