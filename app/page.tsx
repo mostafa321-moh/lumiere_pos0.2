@@ -1,8 +1,9 @@
 "use client";
 
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";import { createClient } from "@supabase/supabase-js";
-import { Authgate } from "../components/Authgate";
+import React, { useEffect, useMemo, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { AuthGate } from "../components/AuthGate";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -195,36 +196,17 @@ function readImageFileAsCompressedDataUrl(file: File): Promise<string> {
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <main
-          dir="rtl"
-          className="min-h-screen bg-[#FBF9F5] text-[#1F1B18] p-6 flex items-center justify-center"
-        >
-          <div className="text-sm text-[#6E655F]">
-            جاري تحميل نظام Lumiere Care POS...
-          </div>
-        </main>
-      }
-    >
-      <Authgate>
+    <AuthGate>
+      {(profile, onSignOut) => (
         <PosWorkspace
-          profile={{ full_name: "Owner", role: "owner" }}
-          onSignOut={() => {}}
+          profile={profile}
+          onSignOut={onSignOut}
         />
-      </Authgate>
-    </Suspense>
+      )}
+    </AuthGate>
   );
 }
- return (
-    <Authgate>
-      <PosWorkspace
-        profile={{ full_name: "Owner", role: "owner" }}
-        onSignOut={() => {}}
-      />
-    </Authgate>
-  );
-}
+
 function PosWorkspace({
   profile,
   onSignOut,
