@@ -1,9 +1,10 @@
-"use client";
+import { AuthGate } from "../components/AuthGate";
 
-import React from "react";
-
-export function Authgate({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
-}
-
-export default Authgate;
+<AuthGate>
+  {(profile, onSignOut) => (
+    <PosWorkspace
+      profile={profile}
+      onSignOut={onSignOut}
+    />
+  )}
+</AuthGate>
